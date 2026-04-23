@@ -1,6 +1,7 @@
 using ApiOAuthEmpleados.Data;
 using ApiOAuthEmpleados.Helpers;
 using ApiOAuthEmpleados.Repositories;
+using Azure.Security.KeyVault.Secrets;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -9,7 +10,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<HelperEmpleadoToken>();
 HelperCryptography.Initialize(builder.Configuration);
 //CREAMOS UNA INSTANCIA DE NUESTRO HELPER
-HelperActionOAuthService helper = 
+HelperActionOAuthService helper =
     new HelperActionOAuthService(builder.Configuration);
 //ESTA INSTANCIA SOLAMENTE DEBEMOS CREARLA UNA VEZ
 builder.Services.AddSingleton<HelperActionOAuthService>(helper);
@@ -19,8 +20,15 @@ builder.Services.AddAuthentication(helper.GetAuthenticationSchema())
 
 
 // Add services to the container.
-string connectionString =
-    builder.Configuration.GetConnectionString("SqlHospital");
+SecretClient secretClient =
+builder.Services.BuildServiceProvider()
+.GetService<SecretClient>();
+
+KeyVaultSecret secreto =
+await secretClient.GetSecretAsync("secretsqlazurergm");
+
+string connectionString = secreto.Value;
+
 builder.Services.AddTransient<RepositoryHospital>();
 builder.Services.AddDbContext<HospitalContext>
     (options => options.UseSqlServer(connectionString));
